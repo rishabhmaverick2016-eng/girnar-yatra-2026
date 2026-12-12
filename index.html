@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=7" />
   <!-- SheetJS for real .xlsx Excel downloads directly in browser -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
@@ -64,8 +64,9 @@
       <button class="nav-tab" data-tab="route">🛣️ यात्रा मार्ग व दूरी <span class="badge">10</span></button>
       <button class="nav-tab" data-tab="contacts">📞 तीर्थ संपर्क <span class="badge">9</span></button>
       <button class="nav-tab" data-tab="committees">👥 समितियां <span class="badge" id="nav-cnt-comm">5</span></button>
-      <button class="nav-tab" data-tab="busteam">🛡️ बस प्रबंधन टीम <span class="badge" id="nav-cnt-busteam">9</span></button>
-      <button class="nav-tab" data-tab="cities">🏙️ शहर, रिक्त व रद्द <span class="badge" id="nav-cnt-cancelled">18</span></button>
+      <button class="nav-tab" data-tab="busteam">🛡️ बस प्रबंधन टीम <span class="badge" id="nav-cnt-busteam">18</span></button>
+      <button class="nav-tab" data-tab="drivers">🚐 वाहन व ड्राइवर <span class="badge" id="nav-cnt-drivers">12</span></button>
+      <button class="nav-tab" data-tab="cities">🏙️ शहर, रिक्त व रद्द <span class="badge" id="nav-cnt-cancelled">57</span></button>
     </div>
   </nav>
 
@@ -263,7 +264,7 @@
       <div class="section-header" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center;">
         <div>
           <h2>🛡️ बस प्रबंधन टीम (Bus 1 – Bus 9 Management Team)</h2>
-          <p class="muted">प्रत्येक बस के प्रभारी, सह-प्रभारी व कार्यकर्ताओं का विवरण (Admin PIN से अपडेट करें)।</p>
+          <p class="muted">प्रत्येक बस के बस प्रभारी (In-Charge) व मोबाइल नंबर का विवरण (Admin PIN से अपडेट करें)।</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn-admin-primary" id="btn-add-busteam-global" hidden>➕ बस टीम सदस्य जोड़ें</button>
@@ -271,6 +272,29 @@
         </div>
       </div>
       <div id="busteam-grid" class="committees-grid"></div>
+    </section>
+
+    <!-- TAB 8: LIST OF VEHICLE DRIVERS -->
+    <section id="tab-drivers" class="tab-panel">
+      <div class="card toolbar" style="margin-bottom:14px;">
+        <div class="section-header" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px;">
+          <div>
+            <h2>🚐 वाहन एवं ड्राइवर सूची (List of Vehicle Drivers)</h2>
+            <p class="muted">सभी 9 बसों (Bus 1–9) एवं अन्य वाहनों (Urbania, Innova) के वाहन नंबर, सीट क्षमता, ड्राइवर व मोबाइल विवरण।</p>
+          </div>
+          <button class="btn-secondary" id="btn-dl-drivers-xlsx" style="background:#15803d;" hidden>📥 ड्राइवर लिस्ट Excel</button>
+        </div>
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="search" id="drv-search" placeholder="बस नं., गाड़ी नंबर (RJ 19...), ड्राइवर नाम या मोबाइल खोजें..." autocomplete="off" />
+        </div>
+      </div>
+
+      <h3 class="veh-subhdr">🚌 बस 1 – बस 9 ड्राइवर विवरण (Bus 1 – Bus 9 Drivers)</h3>
+      <div id="drivers-bus-grid" class="committees-grid" style="margin-bottom:20px;"></div>
+
+      <h3 class="veh-subhdr">🚙 अन्य वाहन (Other Vehicles — Urbania &amp; Innova)</h3>
+      <div id="drivers-other-grid" class="committees-grid"></div>
     </section>
 
     <!-- TAB 7: CITIES, VACANT SLOTS & CANCELLED -->
@@ -667,8 +691,8 @@
           <span>सभी 6 धर्मशालाओं के कमरों की सूची व यात्री विवरण</span>
         </button>
         <button class="export-card-btn" data-export="busteam">
-          <strong>🛡️ समितियां एवं बस प्रबंधन टीम (.xlsx)</strong>
-          <span>सभी व्यवस्था समितियां (मोबाइल सहित) + Bus 1–9 प्रबंधन टीम</span>
+          <strong>🛡️ समितियां, बस टीम एवं ड्राइवर सूची (.xlsx)</strong>
+          <span>सभी व्यवस्था समितियां + Bus 1–9 प्रभारी + वाहन एवं ड्राइवर विवरण</span>
         </button>
         <button class="export-card-btn" data-export="cities">
           <strong>🏙️ शहरवार सारांश, रिक्त व रद्द लिस्ट (.xlsx)</strong>
@@ -695,7 +719,7 @@
   </footer>
 
   <!-- Data Script (fallback for offline/file://) + App Logic -->
-  <script src="data.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="data.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
