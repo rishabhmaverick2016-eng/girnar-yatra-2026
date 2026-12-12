@@ -217,7 +217,24 @@
     if (!Array.isArray(DATA.route)) DATA.route = [];
     if (!Array.isArray(DATA.committees)) DATA.committees = [];
     if (!Array.isArray(DATA.busTeam) || DATA.busTeam.length === 0) {
-      DATA.busTeam = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((b) => ({ bus: b, members: [] }));
+      const fallbackBt = window.YATRA_DATA && window.YATRA_DATA.busTeam;
+      DATA.busTeam = Array.isArray(fallbackBt) && fallbackBt.length
+        ? JSON.parse(JSON.stringify(fallbackBt))
+        : [1, 2, 3, 4, 5, 6, 7, 8, 9].map((b) => ({ bus: b, members: [] }));
+    } else if (DATA.busTeam.every((b) => !b.members || b.members.length === 0)) {
+      const fallbackBt = window.YATRA_DATA && window.YATRA_DATA.busTeam;
+      if (Array.isArray(fallbackBt) && fallbackBt.some((b) => b.members && b.members.length > 0)) {
+        DATA.busTeam = JSON.parse(JSON.stringify(fallbackBt));
+      }
+    }
+    if (!DATA.vehicleDrivers || !Array.isArray(DATA.vehicleDrivers.buses)) {
+      const fallbackDrv = window.YATRA_DATA && window.YATRA_DATA.vehicleDrivers;
+      DATA.vehicleDrivers = fallbackDrv
+        ? JSON.parse(JSON.stringify(fallbackDrv))
+        : { buses: [], otherVehicles: [] };
+    }
+    if (!Array.isArray(DATA.vehicleDrivers.otherVehicles)) {
+      DATA.vehicleDrivers.otherVehicles = [];
     }
     DATA.meta.totalPassengers = DATA.passengers.length;
     DATA.meta.totalCancelled = DATA.cancelled.length;
@@ -290,6 +307,7 @@
     renderContacts();
     renderCommittees();
     renderBusTeam();
+    renderDrivers();
     renderCitiesVacantCancelled();
     updateAdminUI();
   }
@@ -310,7 +328,7 @@
       bar.hidden = true;
     }
 
-    ['btn-export-open', 'btn-dl-all-buses-xlsx', 'bd-dl-xlsx', 'btn-dl-busteam-xlsx'].forEach((id) => {
+    ['btn-export-open', 'btn-dl-all-buses-xlsx', 'bd-dl-xlsx', 'btn-dl-busteam-xlsx', 'btn-dl-drivers-xlsx'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.hidden = !isAdmin;
     });
@@ -1220,6 +1238,53 @@
     }
   });
 
+  // TAB 8: LIST OF VEHICLE DRIVERS (Separate section for Bus 1..9 & Other Vehicles)
+  function renderDriverCard(item, icon, subLabel) {
+    const ph = phoneClean(item.mobile);
+    const seatBadge = item.seats
+      ? `<span class="badge-bus">${esc(item.seats)} सीटें</span>`
+      : `<span class="freed-badge">अन्य वाहन</span>`;
+    return `
+      <div class="comm-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div class="comm-title" style="margin-bottom:0;">${icon} ${esc(item.title)}</div>
+          ${seatBadge}
+        </div>
+        <div class="comm-en" style="margin-bottom:4px;">${esc(subLabel)}</div>
+        <div><span class="veh-plate">🔢 ${esc(item.vehicleNo)}</span></div>
+        <div class="driver-row">
+          <span>👨‍✈️ <strong>${esc(item.driver)}</strong></span>
+          ${ph ? `<a class="call-link" href="tel:${esc(ph)}">📞 ${esc(item.mobile)}</a>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderDrivers() {
+    const vd = DATA.vehicleDrivers || { buses: [], otherVehicles: [] };
+    const buses = vd.buses || [];
+    const others = vd.otherVehicles || [];
+    document.getElementById('nav-cnt-drivers').textContent = buses.length + others.length;
+
+    const qEl = document.getElementById('drv-search');
+    const q = qEl ? qEl.value.trim().toLowerCase() : '';
+    const matchFn = (x) => !q || smartMatch(q, `${x.title} bus ${x.bus || ''} ${x.vehicleNo} ${x.driver} ${x.mobile} ${x.seats || ''}`);
+
+    const fBuses = buses.filter(matchFn);
+    const fOthers = others.filter(matchFn);
+
+    document.getElementById('drivers-bus-grid').innerHTML = fBuses.length
+      ? fBuses.map((b) => renderDriverCard(b, '🚌', `Bus ${b.bus} • कुल ${b.seats} सीटें`)).join('')
+      : '<div class="card muted">कोई बस ड्राइवर रिकॉर्ड नहीं मिला।</div>';
+
+    document.getElementById('drivers-other-grid').innerHTML = fOthers.length
+      ? fOthers.map((v) => renderDriverCard(v, v.seats ? '🚐' : '🚙', v.seats ? `Other Vehicle • ${v.seats} Seats` : 'Other Vehicle (Car)')).join('')
+      : '<div class="card muted">कोई अन्य वाहन रिकॉर्ड नहीं मिला।</div>';
+  }
+
+  document.getElementById('drv-search').addEventListener('input', renderDrivers);
+  document.getElementById('btn-dl-drivers-xlsx').addEventListener('click', () => handleExport('drivers'));
+
   // TAB 7: CITIES, VACANT SLOTS & CANCELLED
   function renderCitiesVacantCancelled() {
     const cityMap = {};
@@ -1890,7 +1955,15 @@
       ], 'Google_Form_Census_All_Grouped_City_Wise with Bus and Room No.xlsx');
       return;
     }
-    if (kind === 'busteam') {
+    if (kind === 'busteam' || kind === 'drivers') {
+      const vd = DATA.vehicleDrivers || { buses: [], otherVehicles: [] };
+      const drvRows = [['Type', 'Vehicle / Bus', 'Vehicle No.', 'Total Seats', 'Driver Name', 'Mobile']];
+      (vd.buses || []).forEach((b) => drvRows.push(['Bus', `Bus ${b.bus}`, b.vehicleNo, b.seats, b.driver, b.mobile]));
+      (vd.otherVehicles || []).forEach((v) => drvRows.push(['Other Vehicle', v.title, v.vehicleNo, v.seats || '-', v.driver, v.mobile]));
+      if (kind === 'drivers') {
+        exportSheetsToXlsx([{ name: 'Vehicle_Drivers', rows: drvRows }], 'Samdari_Girnar_Vehicle_Drivers.xlsx');
+        return;
+      }
       const commRows = [['समिति (Committee)', 'English Title', 'सदस्य का नाम (Name)', 'शहर (City)', 'मोबाइल (Mobile)']];
       DATA.committees.forEach((cm) => cm.members.forEach((m) => commRows.push([cm.title, cm.enTitle || '', m.name, m.city, m.mobile || ''])));
       const btRows = [['बस नं. (Bus No)', 'पद (Role)', 'सदस्य का नाम (Name)', 'शहर (City)', 'मोबाइल (Mobile)']];
@@ -1900,7 +1973,8 @@
       });
       exportSheetsToXlsx([
         { name: 'Committees_Samiti', rows: commRows },
-        { name: 'Bus_Management_Team', rows: btRows }
+        { name: 'Bus_Management_Team', rows: btRows },
+        { name: 'Vehicle_Drivers', rows: drvRows }
       ], 'Samdari_Girnar_Committees_And_Bus_Team.xlsx');
       return;
     }
