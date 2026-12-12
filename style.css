@@ -1481,6 +1481,44 @@ select {
   }
 }
 
+.veh-subhdr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--navy);
+  margin: 4px 0 10px;
+  padding: 6px 12px;
+  background: var(--surface);
+  border-left: 4px solid var(--saffron);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+.veh-plate {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 800;
+  font-size: 0.86rem;
+  letter-spacing: 0.5px;
+  background: #fef3c7;
+  color: #78350f;
+  border: 1px solid #f59e0b;
+  padding: 3px 9px;
+  border-radius: 6px;
+  margin: 4px 0 8px;
+}
+.driver-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-size: 0.88rem;
+}
+
 @media print {
   .sellerbro-wrap { display: none !important; }
 }
